@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبه‌گر کامل سن، تولد و طالع شمسی</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d3e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;900&family=Noto+Naskh+Arabic:wght@500;700&display=swap');
+
+:root{
+  --bg:#f6f4ee;
+  --surface:#ffffff;
+  --ink:#182524;
+  --muted:#6c7a77;
+  --teal-deep:#0f3d3e;
+  --teal:#1c6b6a;
+  --teal-soft:#e6f0ef;
+  --gold:#c9972f;
+  --gold-soft:#f6e9c9;
+  --indigo-deep:#241b4e;
+  --indigo:#5347a8;
+  --indigo-soft:#ece9fb;
+  --line:#e0dbcd;
+  --shadow:rgba(15,61,62,0.10);
+}
+
+[data-theme="dark"]{
+  --bg:#0c1418;
+  --surface:#141f24;
+  --ink:#eef2f0;
+  --muted:#93a19d;
+  --teal-deep:#8fd4cf;
+  --teal:#5fb3ae;
+  --teal-soft:#1c2f30;
+  --gold:#e0b458;
+  --gold-soft:#2c2515;
+  --indigo-deep:#c3b8ff;
+  --indigo:#a89cf0;
+  --indigo-soft:#211c3a;
+  --line:#243035;
+  --shadow:rgba(0,0,0,0.35);
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(28,107,106,0.10), transparent 40%),
+    radial-gradient(circle at 88% 92%, rgba(201,151,47,0.10), transparent 45%),
+    var(--bg);
+  font-family:'Vazirmatn', Tahoma, sans-serif;
+  color:var(--ink);
+  min-height:100vh;
+  transition:background .3s ease, color .3s ease;
+}
+
+h1,h2,h3,.display{ font-family:'Noto Naskh Arabic','Vazirmatn',serif; }
+
+.app{ max-width:480px; margin:0 auto; padding:16px 14px 40px; }
+
+/* ---------- header ---------- */
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 4px 16px;
+}
+.clock-box{ text-align:right; }
+.clock-time{
+  font-size:22px;
+  font-weight:800;
+  color:var(--teal-deep);
+  letter-spacing:1px;
+  font-variant-numeric:tabular-nums;
+}
+.clock-date{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+
+.theme-btn{
+  width:40px; height:40px;
+  border-radius:50%;
+  border:1.5px solid var(--line);
+  background:var(--surface);
+  font-size:18px;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 8px var(--shadow);
+}
+
+/* ---------- headline ---------- */
+.headline{ text-align:center; margin-bottom:18px; }
+.eyebrow{ font-size:12.5px; letter-spacing:.5px; color:var(--teal); font-weight:700; margin-bottom:4px; }
+.headline h1{ font-size:24px; font-weight:700; margin:0 0 4px; color:var(--teal-deep); }
+.headline p{ font-size:13px; color:var(--muted); margin:0; }
+
+/* ---------- card ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:20px 18px;
+  box-shadow:0 10px 26px var(--shadow);
+  margin-bottom:16px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:"";
+  position:absolute; inset:0 0 auto 0; height:5px;
+  background:linear-gradient(90deg, var(--teal-deep), var(--gold), var(--indigo));
+}
+
+.field-label{ font-size:13px; font-weight:700; color:var(--teal-deep); margin:0 0 10px; }
+
+/* ---------- wheel picker ---------- */
+.wheels{ display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:8px; margin-bottom:16px; }
+.wheel-col{ text-align:center; }
+.wheel-label{ font-size:11px; color:var(--muted); margin-bottom:4px; }
+.wheel{
+  position:relative;
+  height:132px;
+  overflow-y:scroll;
+  scroll-snap-type:y mandatory;
+  border-radius:10px;
+  background:var(--teal-soft);
+  -ms-overflow-style:none; scrollbar-width:none;
+}
+.wheel::-webkit-scrollbar{ display:none; }
+.wheel-pad{ height:44px; }
+.wheel-item{
+  height:44px;
+  display:flex; align-items:center; justify-content:center;
+  scroll-snap-align:center;
+  font-size:15px;
+  color:var(--muted);
+  font-weight:600;
+  transition:opacity .15s ease;
+}
+.wheel-item.selected{ color:var(--teal-deep); font-size:18px; font-weight:800; }
+.wheel-frame{
+  position:absolute; top:50%; left:0; right:0; transform:translateY(-50%);
+  height:44px; pointer-events:none;
+  border-top:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold);
+}
+
+button.primary{
+  width:100%; padding:14px; border:none; border-radius:12px;
+  background:var(--teal-deep); color:#fff; font-family:inherit;
+  font-size:15.5px; font-weight:700; cursor:pointer;
+}
+[data-theme="dark"] button.primary{ color:#08211f; }
+button.primary:active{ transform:scale(.98); }
+
+.error{
+  display:none; color:#a3402c; background:#fbe9e5; border:1px solid #f0c4b8;
+  border-radius:10px; padding:10px 12px; font-size:13px; margin-top:12px; text-align:center;
+}
+.error.show{ display:block; }
+
+/* ---------- tabs ---------- */
+.results{ display:none; }
+.results.show{ display:block; }
+.tabbar{
+  display:flex; gap:6px; overflow-x:auto; margin-bottom:14px; padding-bottom:2px;
+}
+.tabbar button{
+  flex:none; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line);
+  background:var(--surface); color:var(--muted); font-family:inherit; font-size:12.5px;
+  font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.tabbar button.active{ background:var(--teal-deep); color:#fff; border-color:var(--teal-deep); }
+[data-theme="dark"] .tabbar button.active{ color:#08211f; }
+
+.panel{ display:none; }
+.panel.active{ display:block; }
+
+/* ---------- stat blocks ---------- */
+.big-numbers{ display:flex; gap:10px; text-align:center; margin-top:8px; }
+.num-item{ flex:1; background:var(--teal-soft); border-radius:10px; padding:10px 4px; }
+.num-item .n{ font-size:20px; font-weight:900; color:var(--teal-deep); display:block; line-height:1.2; }
+.num-item .l{ font-size:10.5px; color:var(--muted); }
+
+.mini-stats{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.mini-stat{
+  flex:1 1 45%; background:var(--gold-soft); border-radius:12px; padding:12px;
+  text-align:center;
+}
+.mini-stat .n{ font-size:16px; font-weight:800; color:var(--ink); display:block; }
+.mini-stat .l{ font-size:10.5px; color:var(--muted); margin-top:2px; }
+
+.equiv-dates{ margin-top:12px; background:var(--teal-soft); border-radius:12px; padding:10px 14px; }
+.equiv-row{ display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12.5px; }
+.equiv-row + .equiv-row{ border-top:1px solid var(--line); }
+.equiv-label{ color:var(--muted); font-weight:600; }
+.equiv-val{ color:var(--ink); font-weight:700; }
+
+.progress-wrap{ margin-top:16px; }
+.progress-label{ display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.progress-bar{ height:12px; border-radius:999px; background:var(--teal-soft); overflow:hidden; }
+.progress-fill{ height:100%; background:linear-gradient(90deg, var(--teal), var(--gold)); border-radius:999px; transition:width .6s ease; }
+
+.countdown-box{
+  margin-top:14px; background:var(--indigo-soft); border-radius:14px; padding:14px; text-align:center;
+}
+.countdown-title{ font-size:12px; color:var(--indigo); font-weight:700; margin-bottom:8px; }
+.countdown-nums{ display:flex; gap:6px; justify-content:center; }
+.countdown-nums .c-item{ background:var(--surface); border-radius:8px; padding:8px 6px; min-width:52px; }
+.countdown-nums .c-item .n{ font-size:17px; font-weight:900; color:var(--indigo-deep); font-variant-numeric:tabular-nums; }
+.countdown-nums .c-item .l{ font-size:9.5px; color:var(--muted); }
+
+.season-box{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+.season-box .txt{ font-size:13px; color:var(--muted); line-height:1.9; }
+.season-box .txt b{ color:var(--ink); }
+
+.numer-box{
+  margin-top:14px; background:var(--gold-soft); border-radius:14px; padding:14px; display:flex; gap:14px; align-items:center;
+}
+.numer-circle{
+  width:52px; height:52px; border-radius:50%; background:var(--teal-deep); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; flex:none;
+}
+[data-theme="dark"] .numer-circle{ color:#08211f; }
+.numer-box p{ margin:0; font-size:12.5px; color:var(--ink); line-height:1.9; }
+
+/* ---------- astro tab ---------- */
+.astro-row{
+  display:flex; align-items:center; gap:14px; padding:14px; border-radius:14px;
+  background:var(--indigo-soft); margin-bottom:12px;
+}
+.astro-emoji{ font-size:32px; flex:none; }
+.astro-row h3{ margin:0 0 4px; font-size:15px; color:var(--indigo-deep); }
+.astro-row p{ margin:0; font-size:12.5px; color:var(--muted); line-height:1.8; }
+
+.stone-swatch{ width:32px; height:32px; border-radius:8px; flex:none; border:2px solid rgba(0,0,0,.06); }
+
+.moon-wrap{ display:flex; align-items:center; gap:14px; padding:14px; border-radius:14px; background:var(--teal-soft); margin-bottom:12px; }
+.moon-wrap canvas{ flex:none; border-radius:50%; }
+
+/* ---------- history tab ---------- */
+.hist-item{
+  padding:12px 14px; border-radius:12px; background:var(--gold-soft); margin-bottom:10px; font-size:13px; line-height:1.9;
+}
+.hist-item b{ color:var(--teal-deep); }
+.hist-loading, .hist-empty{ font-size:12.5px; color:var(--muted); text-align:center; padding:16px; }
+
+/* ---------- media tab ---------- */
+.upload-box{
+  border:2px dashed var(--line); border-radius:14px; padding:18px; text-align:center; margin-bottom:12px;
+}
+.upload-box input[type=file]{ font-size:12.5px; }
+canvas#cartoonCanvas, canvas#shareCanvas{ width:100%; border-radius:12px; margin-top:10px; display:none; }
+.btn-secondary{
+  width:100%; padding:12px; border-radius:10px; border:1.5px solid var(--teal-deep);
+  background:transparent; color:var(--teal-deep); font-family:inherit; font-weight:700; font-size:13.5px;
+  cursor:pointer; margin-top:8px; display:none;
+}
+
+.note{ margin-top:14px; font-size:11.5px; color:var(--muted); text-align:center; line-height:1.9; }
+</style>
+</head>
+<body data-theme="light">
+<div class="app">
+
+  <header>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+    <div class="clock-box">
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-date" id="liveDate">در حال بارگذاری...</div>
+    </div>
+  </header>
+
+  <div class="headline">
+    <div class="eyebrow">تقویم هجری شمسی</div>
+    <h1>سن، تولد و طالع من</h1>
+    <p>تاریخ تولدت رو انتخاب کن تا همه‌چیز رو درباره‌ش ببینی</p>
+  </div>
+
+  <div class="card">
+    <p class="field-label">تاریخ تولد (شمسی) را بچرخان</p>
+    <div class="wheels">
+      <div class="wheel-col">
+        <div class="wheel-label">روز</div>
+        <div class="wheel" id="wheelDay"><div class="wheel-frame"></div></div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel-label">ماه</div>
+        <div class="wheel" id="wheelMonth"><div class="wheel-frame"></div></div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel-label">سال</div>
+        <div class="wheel" id="wheelYear"><div class="wheel-frame"></div></div>
+      </div>
+    </div>
+    <button class="primary" onclick="calculate()">محاسبه کن</button>
+    <div class="error" id="error"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="tabbar">
+      <button class="tab-btn active" data-tab="age" onclick="switchTab('age')">سن و زمان</button>
+      <button class="tab-btn" data-tab="astro" onclick="switchTab('astro')">طالع و نجوم</button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">این روز در تاریخ</button>
+      <button class="tab-btn" data-tab="media" onclick="switchTab('media')">تصویر</button>
+    </div>
+
+    <!-- TAB 1: AGE & TIME -->
+    <div class="panel active" id="panel-age">
+      <div class="card">
+        <p class="field-label">سن دقیق تو الان</p>
+        <div class="big-numbers">
+          <div class="num-item"><span class="n" id="ageY">0</span><span class="l">سال</span></div>
+          <div class="num-item"><span class="n" id="ageM">0</span><span class="l">ماه</span></div>
+          <div class="num-item"><span class="n" id="ageD">0</span><span class="l">روز</span></div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-stat"><span class="n" id="daysLived">0</span><span class="l">روز زندگی</span></div>
+          <div class="mini-stat"><span class="n" id="hoursLived">0</span><span class="l">ساعت زندگی</span></div>
+          <div class="mini-stat"><span class="n" id="weekdayBorn">-</span><span class="l">روز هفته تولد</span></div>
+          <div class="mini-stat"><span class="n" id="secondsTicker">0</span><span class="l">ثانیه (زنده)</span></div>
+        </div>
+
+        <div class="equiv-dates">
+          <div class="equiv-row"><span class="equiv-label">📅 معادل میلادی</span><span class="equiv-val" id="equivGregorian">-</span></div>
+          <div class="equiv-row"><span class="equiv-label">🌙 معادل قمری</span><span class="equiv-val" id="equivHijri">-</span></div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-label"><span>سهم گذشته از عمر (میانگین ۷۵ سال)</span><span id="progressPct">0٪</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        </div>
+
+        <div class="countdown-box">
+          <div class="countdown-title" id="bdayTitle">مونده تا تولد بعدی</div>
+          <div class="countdown-nums">
+            <div class="c-item"><span class="n" id="cdD">0</span><span class="l">روز</span></div>
+            <div class="c-item"><span class="n" id="cdH">0</span><span class="l">ساعت</span></div>
+            <div class="c-item"><span class="n" id="cdM">0</span><span class="l">دقیقه</span></div>
+            <div class="c-item"><span class="n" id="cdS">0</span><span class="l">ثانیه</span></div>
+          </div>
+        </div>
+
+        <div class="season-box">
+          <svg id="seasonTree" width="76" height="86" viewBox="0 0 76 86"></svg>
+          <p class="txt">فصل تولدت: <b id="seasonName">-</b><br><span id="seasonDesc"></span></p>
+        </div>
+
+        <div class="numer-box">
+          <div class="numer-circle" id="numerNum">0</div>
+          <p id="numerText">عدد سرنوشتت بر اساس مجموع ارقام تاریخ تولدت.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ASTRO -->
+    <div class="panel" id="panel-astro">
+      <div class="card">
+        <div class="astro-row">
+          <div class="astro-emoji" id="zodiacSymbol">♈</div>
+          <div><h3 id="zodiacName">-</h3><p id="zodiacTrait">-</p></div>
+        </div>
+        <div class="astro-row">
+          <div class="astro-emoji" id="chineseEmoji">🐭</div>
+          <div><h3 id="chineseName">-</h3><p>حیوان نمادین سال تولدت در گاهشمار چینی</p></div>
+        </div>
+        <div class="astro-row">
+          <div class="stone-swatch" id="stoneSwatch"></div>
+          <div><h3 id="stoneName">-</h3><p id="stoneColor">-</p></div>
+        </div>
+        <div class="astro-row">
+          <div class="astro-emoji">🪐</div>
+          <div><h3 id="planetName">-</h3><p>سیاره‌ی حاکم روز هفته‌ی تولدت در طالع‌بینی سنتی</p></div>
+        </div>
+        <div class="moon-wrap">
+          <canvas id="moonCanvas" width="64" height="64"></canvas>
+          <div><h3 id="moonPhaseName" style="margin:0 0 4px;font-size:14px;">-</h3>
+          <p style="margin:0;font-size:12.5px;color:var(--muted);" id="moonIllum">-</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: HISTORY -->
+    <div class="panel" id="panel-history">
+      <div class="card">
+        <p class="field-label">اتفاق مهم همین روز در تاریخ</p>
+        <div id="histEvents"><div class="hist-loading">در حال دریافت اطلاعات...</div></div>
+      </div>
+      <div class="card">
+        <p class="field-label">افراد مشهور هم‌تولد با تو</p>
+        <div id="histBirths"><div class="hist-loading">در حال دریافت اطلاعات...</div></div>
+      </div>
+      <p class="note">این بخش نیاز به اتصال اینترنت داره و اطلاعاتش از ویکی‌پدیا میاد (بر اساس تاریخ میلادی معادل).</p>
+    </div>
+
+    <!-- TAB 4: MEDIA -->
+    <div class="panel" id="panel-media">
+      <div class="card">
+        <p class="field-label">فیلتر کارتونی روی عکس (اختیاری)</p>
+        <div class="upload-box">
+          <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)">
+          <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;">کاملاً آفلاین و بدون نیاز به اینترنت — یه فیلتر کارتونی ساده، نه هوش مصنوعی واقعی</p>
+        </div>
+        <canvas id="cartoonCanvas"></canvas>
+        <button class="btn-secondary" id="downloadCartoonBtn" onclick="downloadCanvas('cartoonCanvas','کاریکاتور.png')">دانلود عکس</button>
+      </div>
+
+      <div class="card">
+        <p class="field-label">کارت اشتراک‌گذاری</p>
+        <button class="primary" onclick="buildShareCard()">ساخت کارت</button>
+        <canvas id="shareCanvas" width="1080" height="1920"></canvas>
+        <button class="btn-secondary" id="downloadShareBtn" onclick="downloadCanvas('shareCanvas','کارت-تولد.png')">دانلود کارت</button>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="note">همه‌ی محاسبات تاریخ و نجوم به‌صورت تقریبی و برای سرگرمی هستن.</p>
+</div>
+
+<script>
+/* ================= THEME ================= */
+function toggleTheme(){
+  var body = document.body;
+  var isDark = body.getAttribute('data-theme') === 'dark';
+  body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+}
+
+/* ================= JALALI <-> GREGORIAN ================= */
+function jalaaliToGregorian(jy, jm, jd) {
+  var gy = (jy <= 979) ? 621 : 1600;
+  jy -= (jy <= 979) ? 0 : 979;
+  var days = (365 * jy) + (Math.floor(jy / 33) * 8) + Math.floor(((jy % 33) + 3) / 4) + 78 + jd +
+             ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+  gy += 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) {
+    gy += 100 * Math.floor(--days / 36524);
+    days %= 36524;
+    if (days >= 365) days++;
+  }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    gy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  var gd = days + 1;
+  var isLeapG = ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0));
+  var sal_a = [0, 31, isLeapG ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var gm;
+  for (gm = 1; gm <= 12; gm++) {
+    if (gd <= sal_a[gm]) break;
+    gd -= sal_a[gm];
+  }
+  return [gy, gm, gd];
+}
+
+function gregorianToJalaali(gy, gm, gd) {
+  var g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  var jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  var gy2 = (gm > 2) ? (gy + 1) : gy;
+  var days = (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) +
+             Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1];
+  jy += 33 * Math.floor(days / 12053);
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  var jm, jd;
+  if (days < 186) {
+    jm = 1 + Math.floor(days / 31);
+    jd = 1 + (days % 31);
+  } else {
+    jm = 7 + Math.floor((days - 186) / 30);
+    jd = 1 + ((days - 186) % 30);
+  }
+  return [jy, jm, jd];
+}
+
+function jalaaliYearLength(jy) {
+  var g1 = jalaaliToGregorian(jy, 1, 1);
+  var g2 = jalaaliToGregorian(jy + 1, 1, 1);
+  var d1 = new Date(g1[0], g1[1] - 1, g1[2]);
+  var d2 = new Date(g2[0], g2[1] - 1, g2[2]);
+  return Math.round((d2 - d1) / 86400000);
+}
+function jalaaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  return jalaaliYearLength(jy) - 336;
+}
+function jalaaliToDate(jy, jm, jd) {
+  var g = jalaaliToGregorian(jy, jm, jd);
+  return new Date(g[0], g[1] - 1, g[2]);
+}
+
+var MONTH_NAMES = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+var GREGORIAN_MONTHS = ['ژانویه','فوریه','مارس','آوریل','می','ژوئن','ژوئیه','اوت','سپتامبر','اکتبر','نوامبر','دسامبر'];
+var HIJRI_MONTHS = ['محرم','صفر','ربیع‌الاول','ربیع‌الثانی','جمادی‌الاول','جمادی‌الثانی','رجب','شعبان','رمضان','شوال','ذی‌القعده','ذی‌الحجه'];
+
+function gregorianToJulianDay(y, m, d){
+  var a = Math.floor((14 - m) / 12);
+  var y2 = y + 4800 - a;
+  var m2 = m + 12 * a - 3;
+  return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
+}
+function julianDayToHijri(jd){
+  var islamicEpoch = 1948440;
+  var l = jd - islamicEpoch + 10632;
+  var n = Math.floor((l - 1) / 10631);
+  l = l - 10631 * n + 354;
+  var j = Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) + Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+  l = l - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+  var month = Math.floor((24 * l) / 709);
+  var day = l - Math.floor((709 * month) / 24);
+  var year = 30 * n + j - 30;
+  return [year, month, day];
+}
+function gregorianToHijri(gy, gm, gd){
+  return julianDayToHijri(gregorianToJulianDay(gy, gm, gd));
+}
+var WEEKDAYS = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه']; // index by JS getDay()
+var PLANETS  = ['خورشید','ماه','مریخ','عطارد','مشتری','زهره','زحل'];
+var PLANET_SYMBOLS = ['☉','☽','♂','☿','♃','♀','♄'];
+var SEASON_EMOJI = { spring:'🌸', summer:'🌿', autumn:'🍂', winter:'❄️' };
+
+/* ================= WHEEL PICKER ================= */
+var ITEM_H = 44;
+var wheelState = { day:15, month:1, year:1375 };
+
+function renderWheelItems(id, items){
+  var el = document.getElementById(id);
+  el._items = items;
+  var frame = el.querySelector('.wheel-frame');
+  el.innerHTML = '';
+  if(frame) el.appendChild(frame);
+  var padTop = document.createElement('div'); padTop.className='wheel-pad';
+  el.appendChild(padTop);
+  items.forEach(function(label, i){
+    var item = document.createElement('div');
+    item.className = 'wheel-item';
+    item.textContent = label;
+    item.dataset.index = i;
+    el.appendChild(item);
+  });
+  var padBot = document.createElement('div'); padBot.className='wheel-pad';
+  el.appendChild(padBot);
+}
+
+function markSelected(el){
+  var items = el._items || [];
+  var idx = Math.round(el.scrollTop / ITEM_H);
+  idx = Math.max(0, Math.min(items.length-1, idx));
+  el.querySelectorAll('.wheel-item').forEach(function(n){ n.classList.remove('selected'); });
+  var target = el.querySelector('.wheel-item[data-index="'+idx+'"]');
+  if(target) target.classList.add('selected');
+  return idx;
+}
+
+function attachWheel(id, key){
+  var el = document.getElementById(id);
+  var scrollTimer;
+  el.addEventListener('scroll', function(){
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function(){
+      var idx = markSelected(el);
+      onWheelChange(key, idx, el._items);
+    }, 120);
+  });
+  el.addEventListener('click', function(e){
+    var item = e.target.closest('.wheel-item');
+    if(!item) return;
+    var idx = parseInt(item.dataset.index,10);
+    el.scrollTo({top: idx*ITEM_H, behavior:'smooth'});
+  });
+}
+
+function setWheelSelection(id, idx){
+  var el = document.getElementById(id);
+  el.scrollTop = idx * ITEM_H;
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ markSelected(el); });
+  });
+}
+
+function onWheelChange(key, idx, items){
+  if(key === 'day') wheelState.day = idx+1;
+  if(key === 'month') wheelState.month = idx+1;
+  if(key === 'year') wheelState.year = parseInt(items[idx],10);
+  if(key === 'month' || key === 'year'){
+    rebuildDayWheel();
+  }
+}
+
+function rebuildDayWheel(){
+  var maxDay = jalaaliMonthLength(wheelState.year, wheelState.month);
+  if(wheelState.day > maxDay) wheelState.day = maxDay;
+  var days = [];
+  for(var i=1;i<=maxDay;i++) days.push(String(i));
+  renderWheelItems('wheelDay', days);
+  setWheelSelection('wheelDay', wheelState.day-1);
+}
+
+function initWheels(){
+  var years = [];
+  for(var y=1300; y<=1410; y++) years.push(String(y));
+  renderWheelItems('wheelYear', years);
+  renderWheelItems('wheelMonth', MONTH_NAMES);
+  attachWheel('wheelYear', 'year');
+  attachWheel('wheelMonth', 'month');
+  attachWheel('wheelDay', 'day');
+  setWheelSelection('wheelYear', wheelState.year-1300);
+  setWheelSelection('wheelMonth', wheelState.month-1);
+  rebuildDayWheel();
+}
+
+/* ================= LIVE CLOCK ================= */
+function updateClock(){
+  var now = new Date();
+  var j = gregorianToJalaali(now.getFullYear(), now.getMonth()+1, now.getDate());
+  var hh = String(now.getHours()).padStart(2,'0');
+  var mm = String(now.getMinutes()).padStart(2,'0');
+  var ss = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('liveClock').textContent = hh+':'+mm+':'+ss;
+  var wd = WEEKDAYS[now.getDay()];
+  document.getElementById('liveDate').textContent = wd+'، '+j[2]+' '+MONTH_NAMES[j[1]-1]+' '+j[0];
+}
+
+/* ================= MOON PHASE ================= */
+function moonPhase(dateObj){
+  var synodic = 29.530588853;
+  var ref = new Date(Date.UTC(2000,0,6,18,14,0));
+  var diffDays = (dateObj.getTime() - ref.getTime())/86400000;
+  var phase = ((diffDays % synodic) + synodic) % synodic / synodic;
+  return phase;
+}
+function moonPhaseName(phase){
+  if(phase<0.02||phase>0.98) return 'ماه نو';
+  if(phase<0.24) return 'هلال رو به رشد';
+  if(phase<0.26) return 'تربیع اول';
+  if(phase<0.49) return 'برآمده رو به رشد';
+  if(phase<0.51) return 'بدر (ماه کامل)';
+  if(phase<0.74) return 'برآمده رو به کاهش';
+  if(phase<0.76) return 'تربیع آخر';
+  return 'هلال رو به کاهش';
+}
+function drawMoon(canvas, phase){
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var cx=w/2, cy=h/2, R=w/2-3;
+  ctx.clearRect(0,0,w,h);
+  var dark = getComputedStyle(document.body).getPropertyValue('--indigo-deep').trim() || '#241b4e';
+  var bright = '#f2e9c9';
+
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI); ctx.fillStyle = dark; ctx.fill();
+
+  var theta = phase*2*Math.PI;
+  var cosT = Math.cos(theta);
+  var rx = R*cosT;
+  var limbSweep, termSweep;
+  if(phase < 0.5){ limbSweep=1; termSweep = (rx>=0)?0:1; }
+  else { limbSweep=0; termSweep = (rx>=0)?1:0; }
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI); ctx.clip();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy-R);
+  ctx.arc(cx,cy,R, -Math.PI/2, Math.PI/2, limbSweep===0);
+  ctx.ellipse(cx,cy, Math.abs(rx), R, 0, Math.PI/2, -Math.PI/2, termSweep===0);
+  ctx.closePath();
+  ctx.fillStyle = bright;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI);
+  ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+/* ================= ZODIAC / CHINESE / STONE / SEASON / NUMEROLOGY ================= */
+var ZODIAC = [
+ {name:'حمل', symbol:'♈', trait:'پرانرژی، شجاع و رقابتی؛ دوست داره پیشرو باشه.'},
+ {name:'ثور', symbol:'♉', trait:'صبور، عملگرا و به‌دنبال ثبات و آرامش.'},
+ {name:'جوزا', symbol:'♊', trait:'کنجکاو، اجتماعی و پر از ایده‌های تازه.'},
+ {name:'سرطان', symbol:'♋', trait:'احساساتی، وفادار و دلبسته به خانواده.'},
+ {name:'اسد', symbol:'♌', trait:'با اعتمادبه‌نفس، سخاوتمند و محبوب در جمع.'},
+ {name:'سنبله', symbol:'♍', trait:'دقیق، منظم و همیشه در پی بهتر کردن کارها.'},
+ {name:'میزان', symbol:'♎', trait:'اهل تعادل، دیپلمات و عاشق زیبایی.'},
+ {name:'عقرب', symbol:'♏', trait:'پرشور، رازآلود و با اراده‌ی قوی.'},
+ {name:'قوس', symbol:'♐', trait:'ماجراجو، خوش‌بین و عاشق آزادی.'},
+ {name:'جدی', symbol:'♑', trait:'مسئولیت‌پذیر، بلندپرواز و پایبند به هدف.'},
+ {name:'دلو', symbol:'♒', trait:'مستقل، نوآور و کمی غیرقابل‌پیش‌بینی.'},
+ {name:'حوت', symbol:'♓', trait:'خیال‌پرداز، مهربان و با حس هنری قوی.'}
+];
+var CHINESE = [
+ {name:'موش', emoji:'🐭'},{name:'گاو', emoji:'🐮'},{name:'ببر', emoji:'🐯'},{name:'خرگوش', emoji:'🐰'},
+ {name:'اژدها', emoji:'🐲'},{name:'مار', emoji:'🐍'},{name:'اسب', emoji:'🐴'},{name:'بز', emoji:'🐐'},
+ {name:'میمون', emoji:'🐵'},{name:'خروس', emoji:'🐔'},{name:'سگ', emoji:'🐶'},{name:'خوک', emoji:'🐷'}
+];
+var BIRTHSTONE = [
+ {stone:'گارنت', color:'قرمز تیره', hex:'#7b1e2b'},
+ {stone:'آمیتیست', color:'بنفش', hex:'#7c5cbf'},
+ {stone:'اکوامارین', color:'آبی روشن', hex:'#7fc8d6'},
+ {stone:'الماس', color:'سفید شفاف', hex:'#dfe7ea'},
+ {stone:'زمرد', color:'سبز', hex:'#2f7d4f'},
+ {stone:'مروارید', color:'سفید مرواریدی', hex:'#eee7da'},
+ {stone:'یاقوت', color:'قرمز', hex:'#a3122c'},
+ {stone:'پریدوت', color:'سبز روشن', hex:'#9bbf3f'},
+ {stone:'یاقوت کبود', color:'آبی', hex:'#2a4d8f'},
+ {stone:'تورمالین صورتی', color:'صورتی', hex:'#e58fb0'},
+ {stone:'توپاز', color:'زرد طلایی', hex:'#d9a441'},
+ {stone:'فیروزه', color:'آبی فیروزه‌ای', hex:'#2fb6a3'}
+];
+var NUMEROLOGY = {
+ 1:'رهبری و استقلال؛ آدمی که دوست داره پیشتاز باشه.',
+ 2:'هماهنگی و همکاری؛ حساس به روابط و صلح‌طلب.',
+ 3:'خلاقیت و بیان؛ انرژی هنری و اجتماعی بالایی داره.',
+ 4:'نظم و ثبات؛ محکم و قابل‌اعتماد.',
+ 5:'آزادی و تغییر؛ عاشق ماجراجویی و تنوع.',
+ 6:'مسئولیت و عشق؛ دلسوز خانواده و اطرافیان.',
+ 7:'تفکر و درون‌گرایی؛ به‌دنبال معنا و حقیقت.',
+ 8:'قدرت و موفقیت مادی؛ جاه‌طلب و عملگرا.',
+ 9:'بخشندگی و حکمت؛ نگاه انسان‌دوستانه به دنیا.',
+ 11:'عدد استاد الهام؛ شهود قوی و تأثیرگذار.',
+ 22:'عدد استاد سازنده؛ توانایی ساختن رویاهای بزرگ.'
+};
+function reduceNumerology(str){
+  var digits = str.replace(/[^0-9]/g,'').split('').map(Number);
+  var sum = digits.reduce(function(a,b){return a+b;},0);
+  while(sum>9 && sum!==11 && sum!==22){
+    sum = String(sum).split('').reduce(function(a,b){return a+parseInt(b,10);},0);
+  }
+  return sum;
+}
+
+function seasonInfo(jm){
+  if(jm>=1 && jm<=3) return {name:'بهار', desc:'فصل شکوفه و تازگی، شروع سال نو.', type:'spring'};
+  if(jm>=4 && jm<=6) return {name:'تابستان', desc:'فصل گرما، سرسبزی کامل و انرژی بالا.', type:'summer'};
+  if(jm>=7 && jm<=9) return {name:'پاییز', desc:'فصل رنگ‌های گرم و آرامش تدریجی.', type:'autumn'};
+  return {name:'زمستان', desc:'فصل سکوت، درون‌نگری و استراحت طبیعت.', type:'winter'};
+}
+
+function drawSeasonTree(svg, type){
+  var trunk = '<rect x="34" y="46" width="8" height="36" rx="3" fill="#7a5230"/>';
+  var content = '';
+  if(type==='spring'){
+    content = '<circle cx="38" cy="30" r="24" fill="#f6c9dd"/><circle cx="24" cy="40" r="14" fill="#f9dced"/><circle cx="52" cy="40" r="14" fill="#f9dced"/>';
+  } else if(type==='summer'){
+    content = '<circle cx="38" cy="28" r="26" fill="#3f8f4f"/><circle cx="22" cy="40" r="15" fill="#4fa860"/><circle cx="54" cy="40" r="15" fill="#4fa860"/>';
+  } else if(type==='autumn'){
+    content = '<circle cx="38" cy="30" r="24" fill="#d97f36"/><circle cx="24" cy="42" r="12" fill="#e0a23f"/><circle cx="52" cy="42" r="12" fill="#c2542b"/>' +
+      '<circle cx="14" cy="70" r="3" fill="#d97f36"/><circle cx="60" cy="75" r="3" fill="#c2542b"/><circle cx="46" cy="80" r="2.5" fill="#e0a23f"/>';
+  } else {
+    content = '<circle cx="38" cy="30" r="24" fill="#9fb6b8"/><circle cx="24" cy="40" r="13" fill="#b7c9ca"/><circle cx="52" cy="40" r="13" fill="#b7c9ca"/>' +
+      '<circle cx="10" cy="18" r="2" fill="#eaf3f3"/><circle cx="66" cy="12" r="2" fill="#eaf3f3"/><circle cx="60" cy="66" r="2" fill="#eaf3f3"/><circle cx="8" cy="60" r="2" fill="#eaf3f3"/>';
+  }
+  svg.innerHTML = content + trunk;
+}
+
+/* ================= MAIN CALCULATE ================= */
+var state = { by:0, bm:0, bd:0 };
+var countdownTimer = null;
+
+function calculate(){
+  var errBox = document.getElementById('error');
+  errBox.classList.remove('show');
+  document.getElementById('results').classList.remove('show');
+
+  var by = wheelState.year, bm = wheelState.month, bd = wheelState.day;
+  var maxDay = jalaaliMonthLength(by,bm);
+  if(bd>maxDay) bd = maxDay;
+
+  var now = new Date();
+  var todayJ = gregorianToJalaali(now.getFullYear(), now.getMonth()+1, now.getDate());
+  var ty=todayJ[0], tm=todayJ[1], td=todayJ[2];
+
+  var birthDateObj = jalaaliToDate(by,bm,bd);
+  var todayDateObj = jalaaliToDate(ty,tm,td);
+
+  if(birthDateObj > todayDateObj){
+    errBox.textContent = 'این تاریخ هنوز نرسیده! یه تاریخ گذشته انتخاب کن.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  state.by=by; state.bm=bm; state.bd=bd;
+
+  /* --- age --- */
+  var years = ty-by, months = tm-bm, days = td-bd;
+  if(days<0){
+    months--;
+    var pm=tm-1, py=ty; if(pm<1){pm=12; py=ty-1;}
+    days += jalaaliMonthLength(py,pm);
+  }
+  if(months<0){ years--; months+=12; }
+  document.getElementById('ageY').textContent = years;
+  document.getElementById('ageM').textContent = months;
+  document.getElementById('ageD').textContent = days;
+
+  /* --- days/hours lived --- */
+  var diffMs = now.getTime() - birthDateObj.getTime();
+  var daysLived = Math.floor(diffMs/86400000);
+  var hoursLived = Math.floor(diffMs/3600000);
+  document.getElementById('daysLived').textContent = daysLived.toLocaleString('fa-IR');
+  document.getElementById('hoursLived').textContent = hoursLived.toLocaleString('fa-IR');
+  document.getElementById('weekdayBorn').textContent = WEEKDAYS[birthDateObj.getDay()];
+
+  /* --- life progress --- */
+  var ageYearsFloat = years + months/12;
+  var pct = Math.min(100, Math.round((ageYearsFloat/75)*100));
+  document.getElementById('progressPct').textContent = pct.toLocaleString('fa-IR')+'٪';
+  document.getElementById('progressFill').style.width = pct+'%';
+
+  /* --- next birthday setup (handled live in updateLive) --- */
+
+  /* --- season --- */
+  var s = seasonInfo(bm);
+  document.getElementById('seasonName').textContent = s.name;
+  document.getElementById('seasonDesc').textContent = s.desc;
+  drawSeasonTree(document.getElementById('seasonTree'), s.type);
+
+  /* --- numerology --- */
+  var num = reduceNumerology(String(by)+String(bm)+String(bd));
+  document.getElementById('numerNum').textContent = num;
+  document.getElementById('numerText').textContent = 'عدد سرنوشتت '+num+' است: '+(NUMEROLOGY[num]||'');
+
+  /* --- zodiac (persian month = zodiac sign, exact) --- */
+  var z = ZODIAC[bm-1];
+  document.getElementById('zodiacSymbol').textContent = z.symbol;
+  document.getElementById('zodiacName').textContent = z.name;
+  document.getElementById('zodiacTrait').textContent = z.trait;
+
+  /* --- chinese zodiac --- */
+  var gEquiv = jalaaliToGregorian(by,bm,bd);
+  var gy = gEquiv[0], gm = gEquiv[1], gd = gEquiv[2];
+
+  document.getElementById('equivGregorian').textContent = gd+' '+GREGORIAN_MONTHS[gm-1]+' '+gy;
+  var hEquiv = gregorianToHijri(gy, gm, gd);
+  document.getElementById('equivHijri').textContent = hEquiv[2]+' '+HIJRI_MONTHS[hEquiv[1]-1]+' '+hEquiv[0];
+  var cIdx = ((gy-4)%12+12)%12;
+  document.getElementById('chineseEmoji').textContent = CHINESE[cIdx].emoji;
+  document.getElementById('chineseName').textContent = 'سال '+CHINESE[cIdx].name;
+
+  /* --- birthstone (by gregorian month) --- */
+  var bs = BIRTHSTONE[gm-1];
+  document.getElementById('stoneSwatch').style.background = bs.hex;
+  document.getElementById('stoneName').textContent = 'سنگ ماه تولد: '+bs.stone;
+  document.getElementById('stoneColor').textContent = 'رنگ نمادین: '+bs.color;
+
+  /* --- ruling planet --- */
+  document.getElementById('planetName').textContent = 'سیاره‌ی حاکم: '+PLANETS[birthDateObj.getDay()];
+
+  /* --- moon phase --- */
+  var phase = moonPhase(birthDateObj);
+  drawMoon(document.getElementById('moonCanvas'), phase);
+  document.getElementById('moonPhaseName').textContent = moonPhaseName(phase);
+  var illum = Math.round(((1-Math.cos(2*Math.PI*phase))/2)*100);
+  document.getElementById('moonIllum').textContent = 'حدود '+illum.toLocaleString('fa-IR')+'٪ روشنایی ماه در آن شب';
+
+  /* --- history tab --- */
+  loadHistory(gm, gd);
+
+  document.getElementById('results').classList.add('show');
+  if(countdownTimer) clearInterval(countdownTimer);
+  updateLive();
+  countdownTimer = setInterval(updateLive, 1000);
+
+  window.scrollTo({top: document.getElementById('results').offsetTop-10, behavior:'smooth'});
+}
+
+/* ================= LIVE UPDATE (countdown + ticking seconds) ================= */
+function updateLive(){
+  var now = new Date();
+  updateClock();
+
+  if(!state.by) return;
+
+  var birthDateObj = jalaaliToDate(state.by, state.bm, state.bd);
+  var diffMs = now.getTime() - birthDateObj.getTime();
+  document.getElementById('secondsTicker').textContent = Math.floor(diffMs/1000).toLocaleString('fa-IR');
+
+  var todayJ = gregorianToJalaali(now.getFullYear(), now.getMonth()+1, now.getDate());
+  var ty=todayJ[0], tm=todayJ[1], td=todayJ[2];
+
+  var candYear = ty;
+  var candMaxDay = jalaaliMonthLength(candYear, state.bm);
+  var candDay = state.bd > candMaxDay ? candMaxDay : state.bd;
+  var passed = (state.bm < tm) || (state.bm===tm && candDay < td);
+  var isToday = (state.bm===tm && candDay===td);
+  if(passed) candYear = ty+1;
+  candMaxDay = jalaaliMonthLength(candYear, state.bm);
+  candDay = state.bd > candMaxDay ? candMaxDay : state.bd;
+
+  var targetDate = jalaaliToDate(candYear, state.bm, candDay);
+  var titleEl = document.getElementById('bdayTitle');
+
+  if(isToday){
+    titleEl.textContent = '🎉 امروز روز تولدته!';
+    document.getElementById('cdD').textContent='0';
+    document.getElementById('cdH').textContent='0';
+    document.getElementById('cdM').textContent='0';
+    document.getElementById('cdS').textContent='0';
+    return;
+  }
+  titleEl.textContent = 'مونده تا تولد بعدی';
+  var remainMs = targetDate.getTime() - now.getTime();
+  if(remainMs<0) remainMs=0;
+  var d = Math.floor(remainMs/86400000);
+  var h = Math.floor((remainMs%86400000)/3600000);
+  var m = Math.floor((remainMs%3600000)/60000);
+  var sec = Math.floor((remainMs%60000)/1000);
+  document.getElementById('cdD').textContent = d.toLocaleString('fa-IR');
+  document.getElementById('cdH').textContent = String(h).padStart(2,'0');
+  document.getElementById('cdM').textContent = String(m).padStart(2,'0');
+  document.getElementById('cdS').textContent = String(sec).padStart(2,'0');
+}
+
+/* ================= TABS ================= */
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===name); });
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+/* ================= HISTORY (Wikipedia, graceful fallback) ================= */
+function loadHistory(gm, gd){
+  var mm = String(gm).padStart(2,'0');
+  var dd = String(gd).padStart(2,'0');
+  var evBox = document.getElementById('histEvents');
+  var brBox = document.getElementById('histBirths');
+  evBox.innerHTML = '<div class="hist-loading">در حال دریافت اطلاعات...</div>';
+  brBox.innerHTML = '<div class="hist-loading">در حال دریافت اطلاعات...</div>';
+
+  fetchOnThisDay('events', mm, dd, evBox, function(item){
+    return '<b>'+item.year+'</b> — '+item.text;
+  });
+  fetchOnThisDay('births', mm, dd, brBox, function(item){
+    var name = (item.pages && item.pages[0] && item.pages[0].displaytitle) ? item.pages[0].displaytitle.replace(/<[^>]+>/g,'') : '';
+    return '<b>'+item.year+'</b> — '+name;
+  });
+}
+
+function fetchOnThisDay(type, mm, dd, box, formatter){
+  var url = 'https://en.wikipedia.org/api/rest_v1/feed/onthisday/'+type+'/'+mm+'/'+dd;
+  fetch(url).then(function(res){
+    if(!res.ok) throw new Error('bad response');
+    return res.json();
+  }).then(function(data){
+    var list = data[type] || [];
+    if(!list.length){ box.innerHTML = '<div class="hist-empty">موردی پیدا نشد.</div>'; return; }
+    var picked = list.sort(function(){return Math.random()-0.5;}).slice(0,3);
+    box.innerHTML = picked.map(function(item){
+      return '<div class="hist-item">'+formatter(item)+'</div>';
+    }).join('');
+  }).catch(function(){
+    box.innerHTML = '<div class="hist-empty">اتصال به اینترنت برقرار نشد یا اطلاعاتی در دسترس نبود.</div>';
+  });
+}
+
+/* ================= CARTOON FILTER (offline, canvas-based) ================= */
+function handlePhoto(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var img = new Image();
+    img.onload = function(){
+      var canvas = document.getElementById('cartoonCanvas');
+      var maxW = 500;
+      var scale = Math.min(1, maxW/img.width);
+      canvas.width = img.width*scale;
+      canvas.height = img.height*scale;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      cartoonify(canvas);
+      canvas.style.display='block';
+      document.getElementById('downloadCartoonBtn').style.display='block';
+    };
+    img.onerror = function(){ /* silently ignore bad image */ };
+    img.src = ev.target.result;
+  };
+  reader.onerror = function(){ /* silently ignore */ };
+  reader.readAsDataURL(file);
+}
+
+function cartoonify(canvas){
+  var ctx = canvas.getContext('2d');
+  var w=canvas.width, h=canvas.height;
+  var imgData = ctx.getImageData(0,0,w,h);
+  var d = imgData.data;
+  var step = 48;
+
+  // posterize
+  for(var i=0;i<d.length;i+=4){
+    d[i]   = Math.round(d[i]/step)*step;
+    d[i+1] = Math.round(d[i+1]/step)*step;
+    d[i+2] = Math.round(d[i+2]/step)*step;
+  }
+
+  // simple edge overlay based on luminance gradient
+  var lum = new Float32Array(w*h);
+  for(var p=0, px=0; p<d.length; p+=4, px++){
+    lum[px] = 0.299*d[p]+0.587*d[p+1]+0.114*d[p+2];
+  }
+  for(var y=1;y<h-1;y++){
+    for(var x=1;x<w-1;x++){
+      var idx = y*w+x;
+      var gx = lum[idx+1]-lum[idx-1];
+      var gy = lum[idx+w]-lum[idx-w];
+      var mag = Math.sqrt(gx*gx+gy*gy);
+      if(mag>60){
+        var off=idx*4;
+        d[off]=20; d[off+1]=20; d[off+2]=20;
+      }
+    }
+  }
+  ctx.putImageData(imgData,0,0);
+}
+
+function downloadCanvas(id, filename){
+  var canvas = document.getElementById(id);
+  var link = document.createElement('a');
+  link.download = filename;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+/* ================= SHARE CARD (Instagram story, 1080x1920) ================= */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function cardInfoRow(ctx, opts){
+  // opts: x, y, w, h, iconType, iconValue, iconColor, title, subtitle
+  roundRect(ctx, opts.x, opts.y, opts.w, opts.h, 24);
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  var iconCx = opts.x + opts.w - 62;
+  var iconCy = opts.y + opts.h/2;
+  var iconR = 34;
+
+  if(opts.iconType === 'moon'){
+    var mc = document.createElement('canvas'); mc.width=68; mc.height=68;
+    drawMoon(mc, opts.moonPhase);
+    ctx.drawImage(mc, iconCx-34, iconCy-34);
+  } else {
+    ctx.beginPath();
+    ctx.arc(iconCx, iconCy, iconR, 0, 2*Math.PI);
+    ctx.fillStyle = opts.iconColor || 'rgba(255,255,255,0.12)';
+    ctx.fill();
+    ctx.fillStyle = opts.iconTextColor || '#ffffff';
+    ctx.font = (opts.iconFontWeight||'700') + ' ' + (opts.iconFontSize?Math.round(opts.iconFontSize*0.82):28) + 'px Vazirmatn, sans-serif';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(opts.iconValue, iconCx, iconCy+2);
+    ctx.textBaseline='alphabetic';
+  }
+
+  var textRight = iconCx - iconR - 22;
+  ctx.textAlign='right';
+  ctx.fillStyle = '#f4f1e8';
+  ctx.font = '700 27px Vazirmatn, sans-serif';
+  ctx.fillText(opts.title, textRight, opts.y + opts.h/2 - 8);
+  ctx.fillStyle = 'rgba(244,241,232,0.65)';
+  ctx.font = '500 21px Vazirmatn, sans-serif';
+  ctx.fillText(opts.subtitle, textRight, opts.y + opts.h/2 + 22);
+}
+
+function buildShareCard(){
+  if(!state.by){ return; }
+  document.fonts.ready.then(function(){ drawShareCard(); });
+}
+
+function drawShareCard(){
+  var canvas = document.getElementById('shareCanvas');
+  var ctx = canvas.getContext('2d');
+  var w=canvas.width, h=canvas.height;
+  var padX = 70;
+
+  /* background */
+  var grad = ctx.createLinearGradient(0,0,w,h);
+  grad.addColorStop(0,'#0f3d3e');
+  grad.addColorStop(0.55,'#1c2a4e');
+  grad.addColorStop(1,'#241b4e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+
+  // soft glows
+  var g1 = ctx.createRadialGradient(w*0.85,150,0,w*0.85,150,420);
+  g1.addColorStop(0,'rgba(201,151,47,0.20)'); g1.addColorStop(1,'rgba(201,151,47,0)');
+  ctx.fillStyle=g1; ctx.fillRect(0,0,w,h);
+  var g2 = ctx.createRadialGradient(w*0.1,h*0.9,0,w*0.1,h*0.9,500);
+  g2.addColorStop(0,'rgba(28,107,106,0.25)'); g2.addColorStop(1,'rgba(28,107,106,0)');
+  ctx.fillStyle=g2; ctx.fillRect(0,0,w,h);
+
+  // scattered stars
+  var starSeed = 42;
+  function rnd(){ starSeed = (starSeed*9301+49297)%233280; return starSeed/233280; }
+  for(var s=0;s<40;s++){
+    var sx = rnd()*w, sy = rnd()*(h*0.32);
+    ctx.beginPath();
+    ctx.arc(sx, sy, rnd()*1.8+0.5, 0, 2*Math.PI);
+    ctx.fillStyle = 'rgba(255,255,255,'+(rnd()*0.35+0.1)+')';
+    ctx.fill();
+  }
+
+  ctx.direction='rtl';
+  ctx.textAlign='center';
+
+  /* header */
+  ctx.fillStyle='#c9972f';
+  ctx.font='700 28px Vazirmatn, sans-serif';
+  ctx.fillText('تقویم هجری شمسی', w/2, 96);
+
+  ctx.fillStyle='#ffffff';
+  ctx.font='700 52px "Noto Naskh Arabic", Vazirmatn, sans-serif';
+  ctx.fillText('کارت تولد من', w/2, 160);
+
+  var wd = WEEKDAYS[jalaaliToDate(state.by,state.bm,state.bd).getDay()];
+  ctx.fillStyle='rgba(255,255,255,0.75)';
+  ctx.font='500 30px Vazirmatn, sans-serif';
+  ctx.fillText(wd+'، '+state.bd+' '+MONTH_NAMES[state.bm-1]+' '+state.by, w/2, 206);
+
+  var gEquivH = jalaaliToGregorian(state.by, state.bm, state.bd);
+  var hEquivH = gregorianToHijri(gEquivH[0], gEquivH[1], gEquivH[2]);
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.font='500 22px Vazirmatn, sans-serif';
+  ctx.fillText('میلادی: '+gEquivH[2]+' '+GREGORIAN_MONTHS[gEquivH[1]-1]+' '+gEquivH[0]+'   |   قمری: '+hEquivH[2]+' '+HIJRI_MONTHS[hEquivH[1]-1]+' '+hEquivH[0], w/2, 236);
+
+  ctx.strokeStyle='rgba(201,151,47,0.5)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(padX,258); ctx.lineTo(w-padX,258); ctx.stroke();
+
+  /* hero age */
+  var ageY = document.getElementById('ageY').textContent;
+  var ageM = document.getElementById('ageM').textContent;
+  var ageD = document.getElementById('ageD').textContent;
+
+  ctx.fillStyle='#ffffff';
+  ctx.font='900 220px Vazirmatn, sans-serif';
+  ctx.fillText(String(ageY), w/2, 500);
+  ctx.font='700 40px Vazirmatn, sans-serif';
+  ctx.fillStyle='#e0b458';
+  ctx.fillText('سال سن داری', w/2, 555);
+
+  ctx.font='500 32px Vazirmatn, sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.8)';
+  ctx.fillText(ageM+' ماه و '+ageD+' روز از تولدت گذشته', w/2, 605);
+
+  /* mini stats row */
+  var daysLived = document.getElementById('daysLived').textContent;
+  var hoursLived = document.getElementById('hoursLived').textContent;
+  var statY = 650, statH = 110, gap = 24;
+  var statW = (w - padX*2 - gap*2)/3;
+  var stats = [
+    {n:daysLived, l:'روز زندگی'},
+    {n:hoursLived, l:'ساعت زندگی'},
+    {n:wd, l:'روز هفته تولد'}
+  ];
+  stats.forEach(function(st, i){
+    var x = w - padX - statW - i*(statW+gap);
+    roundRect(ctx, x, statY, statW, statH, 22);
+    ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.textAlign='center';
+    ctx.fillStyle='#ffffff';
+    ctx.font='800 34px Vazirmatn, sans-serif';
+    ctx.fillText(st.n, x+statW/2, statY+56);
+    ctx.fillStyle='rgba(255,255,255,0.6)';
+    ctx.font='500 20px Vazirmatn, sans-serif';
+    ctx.fillText(st.l, x+statW/2, statY+92);
+  });
+
+  /* life progress bar */
+  var pct = document.getElementById('progressPct').textContent;
+  var pctNum = parseInt(document.getElementById('progressFill').style.width,10) || 0;
+  var pbY = statY+statH+50;
+  ctx.textAlign='right';
+  ctx.fillStyle='rgba(255,255,255,0.7)';
+  ctx.font='500 24px Vazirmatn, sans-serif';
+  ctx.fillText('سهم گذشته از عمر (میانگین ۷۵ سال)', w-padX, pbY);
+  ctx.textAlign='left';
+  ctx.fillText(pct, padX, pbY);
+
+  var barY = pbY+18, barH=20;
+  roundRect(ctx, padX, barY, w-padX*2, barH, barH/2);
+  ctx.fillStyle='rgba(255,255,255,0.10)'; ctx.fill();
+  var fillW = (w-padX*2) * (pctNum/100);
+  var pg = ctx.createLinearGradient(w-padX, 0, w-padX-fillW, 0);
+  pg.addColorStop(0,'#c9972f'); pg.addColorStop(1,'#1c6b6a');
+  roundRect(ctx, w-padX-fillW, barY, fillW, barH, barH/2);
+  ctx.fillStyle = pg; ctx.fill();
+
+  /* countdown */
+  var cdY = barY+50;
+  var cdD = document.getElementById('cdD').textContent;
+  var cdH = document.getElementById('cdH').textContent;
+  var cdM = document.getElementById('cdM').textContent;
+  ctx.textAlign='center';
+  ctx.fillStyle='#a89cf0';
+  ctx.font='700 26px Vazirmatn, sans-serif';
+  ctx.fillText('⏳ مونده تا تولد بعدی', w/2, cdY);
+
+  var cdBoxY = cdY+22, cdBoxH=94;
+  var cdItems = [{n:cdD,l:'روز'},{n:cdH,l:'ساعت'},{n:cdM,l:'دقیقه'}];
+  var cdW = (w-padX*2-gap*2)/3;
+  cdItems.forEach(function(it,i){
+    var x = w - padX - cdW - i*(cdW+gap);
+    roundRect(ctx, x, cdBoxY, cdW, cdBoxH, 20);
+    ctx.fillStyle='rgba(168,156,240,0.14)'; ctx.fill();
+    ctx.fillStyle='#ffffff';
+    ctx.font='800 36px Vazirmatn, sans-serif';
+    ctx.fillText(it.n, x+cdW/2, cdBoxY+50);
+    ctx.fillStyle='rgba(255,255,255,0.65)';
+    ctx.font='500 20px Vazirmatn, sans-serif';
+    ctx.fillText(it.l, x+cdW/2, cdBoxY+82);
+  });
+
+  /* astro & fun facts list */
+  var listY = cdBoxY+cdBoxH+45;
+  ctx.textAlign='center';
+  ctx.fillStyle='#e0b458';
+  ctx.font='700 30px Vazirmatn, sans-serif';
+  ctx.fillText('✦ طالع، نجوم و کمی سرگرمی ✦', w/2, listY);
+
+  var rowY = listY+34;
+  var rowH = 86, rowGap = 14;
+  var rowW = w - padX*2;
+
+  var z = ZODIAC[state.bm-1];
+  var gEquiv = jalaaliToGregorian(state.by,state.bm,state.bd);
+  var cIdx = ((gEquiv[0]-4)%12+12)%12;
+  var bs = BIRTHSTONE[gEquiv[1]-1];
+  var birthDateObj = jalaaliToDate(state.by,state.bm,state.bd);
+  var planetIdx = birthDateObj.getDay();
+  var phase = moonPhase(birthDateObj);
+  var illum = Math.round(((1-Math.cos(2*Math.PI*phase))/2)*100);
+  var s = seasonInfo(state.bm);
+  var num = reduceNumerology(String(state.by)+String(state.bm)+String(state.bd));
+
+  var rows = [
+    {iconType:'text', iconValue:z.symbol, iconColor:'rgba(83,71,168,0.35)', iconFontSize:38, title:'برج '+z.name, subtitle:z.trait},
+    {iconType:'text', iconValue:CHINESE[cIdx].emoji, iconColor:'rgba(28,107,106,0.30)', iconFontSize:36, title:'سال '+CHINESE[cIdx].name, subtitle:'گاهشمار حیوانی چینی'},
+    {iconType:'text', iconValue:'●', iconColor:bs.hex, iconTextColor:bs.hex, iconFontSize:30, title:'سنگ ماه: '+bs.stone, subtitle:'رنگ نمادین: '+bs.color},
+    {iconType:'text', iconValue:PLANET_SYMBOLS[planetIdx], iconColor:'rgba(201,151,47,0.30)', iconFontSize:38, title:'سیاره حاکم: '+PLANETS[planetIdx], subtitle:'بر اساس روز هفته تولد'},
+    {iconType:'moon', moonPhase:phase, title:moonPhaseName(phase), subtitle:'حدود '+illum+'٪ روشنایی ماه'},
+    {iconType:'text', iconValue:SEASON_EMOJI[s.type], iconColor:'rgba(255,255,255,0.10)', iconFontSize:34, title:'فصل تولد: '+s.name, subtitle:s.desc},
+    {iconType:'text', iconValue:String(num), iconColor:'rgba(201,151,47,0.30)', iconFontSize:32, title:'عدد سرنوشت: '+num, subtitle:(NUMEROLOGY[num]||'').slice(0,34)}
+  ];
+
+  rows.forEach(function(r, i){
+    var y = rowY + i*(rowH+rowGap);
+    cardInfoRow(ctx, {
+      x: padX, y: y, w: rowW, h: rowH,
+      iconType: r.iconType, iconValue:r.iconValue, iconColor:r.iconColor, iconTextColor:r.iconTextColor,
+      iconFontSize:r.iconFontSize, moonPhase:r.moonPhase,
+      title:r.title, subtitle:r.subtitle
+    });
+  });
+
+  var footerY = rowY + rows.length*(rowH+rowGap) + 36;
+  ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,0.45)';
+  ctx.font='400 22px Vazirmatn, sans-serif';
+  ctx.fillText('ساخته‌شده با محاسبه‌گر تولد شمسی', w/2, footerY);
+
+  canvas.style.display='block';
+  document.getElementById('downloadShareBtn').style.display='block';
+}
+
+/* ================= INIT ================= */
+document.fonts.ready.then(function(){
+  initWheels();
+  updateClock();
+  setInterval(updateClock, 1000);
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){ /* offline install optional, ignore failure */ });
+  });
+}
+</script>
+</body>
+</html>
